@@ -97,6 +97,10 @@ const translations = {
             'Aplicación web para entrenadores: gestión de equipos, entrenamientos y partidos desde el móvil.',
         project_basketstats_desc:
             'App Android publicada en Play Store para llevar las estadísticas en directo durante los partidos.',
+        project_mivotunning_desc:
+            'Tienda online de accesorios tuning para coche, con catálogo por marca y compra online.',
+        project_costgas_desc:
+            'Aplicación web para consultar los precios de gasolina y diésel en las gasolineras Costco de España.',
         btn_visit_site: 'Ver web',
         btn_new_version: 'Versión nueva',
         btn_instagram: 'Instagram',
@@ -310,6 +314,10 @@ const translations = {
             'Web app for coaches: managing squads, training sessions and games from the phone.',
         project_basketstats_desc:
             'Android app published on the Play Store for keeping live statistics during games.',
+        project_mivotunning_desc:
+            'Online shop for car tuning accessories, with a catalogue by brand and online checkout.',
+        project_costgas_desc:
+            'Web app for checking petrol and diesel prices at Costco petrol stations in Spain.',
         btn_visit_site: 'Visit site',
         btn_new_version: 'New version',
         btn_instagram: 'Instagram',
