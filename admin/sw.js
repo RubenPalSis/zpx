@@ -1,7 +1,7 @@
 // Service worker del panel. Solo guarda en caché los archivos de la propia
 // aplicación (HTML, CSS, JS, iconos). Las peticiones a Supabase (datos
 // económicos y sesión) no pasan nunca por la caché.
-const VERSION = 'zw-admin-v2';
+const VERSION = 'zw-admin-v3';
 const SHELL = [
     '/admin/',
     '/admin/index.html',

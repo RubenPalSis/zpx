@@ -35,6 +35,34 @@ function showNotConfigured() {
         y rellenar <code>admin/config.js</code> con la URL y la clave pública (ver <code>docs/admin.md</code>).</p>`);
 }
 
+// Los fallos de red de Auth pueden devolverse como error o lanzar una excepción.
+// En ambos casos el formulario conserva sus datos y puede volver a intentarse.
+function bindAuthForm(form, authenticate, onSuccess) {
+    let busy = false;
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (busy) return;
+        const err = $('[data-err]', form);
+        const btn = $('button.btn-primary', form);
+        err.hidden = true;
+        busy = true;
+        btn.disabled = true;
+        try {
+            const { error } = await authenticate();
+            if (error) throw error;
+            if (form.isConnected) await onSuccess();
+        } catch (error) {
+            if (form.isConnected) {
+                err.textContent = friendlyError(error);
+                err.hidden = false;
+            }
+        } finally {
+            busy = false;
+            btn.disabled = !navigator.onLine;
+        }
+    });
+}
+
 function showLogin(message) {
     authCard(html`<h1>Iniciar sesión</h1>
         <form id="login" novalidate>
@@ -48,17 +76,9 @@ function showLogin(message) {
     syncOnline(app);
     const form = $('#login');
     form.email.focus();
-    form.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const err = $('[data-err]', form);
-        err.hidden = true;
-        const btn = $('button.btn-primary', form);
-        btn.disabled = true;
-        const { error } = await sb.auth.signInWithPassword({ email: form.email.value.trim(), password: form.password.value });
-        btn.disabled = false;
-        if (error) { err.textContent = friendlyError(error); err.hidden = false; return; }
-        await boot();
-    });
+    bindAuthForm(form,
+        () => sb.auth.signInWithPassword({ email: form.email.value.trim(), password: form.password.value }),
+        boot);
     $('#forgot').addEventListener('click', showForgot);
 }
 
@@ -74,16 +94,12 @@ function showForgot() {
     syncOnline(app);
     const form = $('#forgot-form');
     $('#back').addEventListener('click', () => showLogin());
-    form.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const err = $('[data-err]', form);
-        const { error } = await sb.auth.resetPasswordForEmail(form.email.value.trim(), {
+    bindAuthForm(form,
+        () => sb.auth.resetPasswordForEmail(form.email.value.trim(), {
             redirectTo: `${location.origin}/admin/?recuperar=1`,
-        });
-        if (error) { err.textContent = friendlyError(error); err.hidden = false; return; }
+        }),
         // Mismo mensaje exista o no la cuenta, para no revelar qué correos hay.
-        showLogin('Si el correo corresponde a una cuenta, recibirás un enlace en unos minutos.');
-    });
+        () => showLogin('Si el correo corresponde a una cuenta, recibirás un enlace en unos minutos.'));
 }
 
 function showNewPassword() {
@@ -96,14 +112,11 @@ function showNewPassword() {
         </form>`);
     syncOnline(app);
     const form = $('#newpass');
-    form.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const err = $('[data-err]', form);
-        err.hidden = true;
-        if (form.p1.value.length < 10) { err.textContent = 'La contraseña debe tener al menos 10 caracteres.'; err.hidden = false; return; }
-        if (form.p1.value !== form.p2.value) { err.textContent = 'Las contraseñas no coinciden.'; err.hidden = false; return; }
-        const { error } = await sb.auth.updateUser({ password: form.p1.value });
-        if (error) { err.textContent = friendlyError(error); err.hidden = false; return; }
+    bindAuthForm(form, () => {
+        if (form.p1.value.length < 10) return { error: new Error('La contraseña debe tener al menos 10 caracteres.') };
+        if (form.p1.value !== form.p2.value) return { error: new Error('Las contraseñas no coinciden.') };
+        return sb.auth.updateUser({ password: form.p1.value });
+    }, async () => {
         history.replaceState(null, '', '/admin/');
         toast('Contraseña actualizada.');
         await boot();
@@ -192,7 +205,7 @@ async function boot() {
     try {
         info = await currentProfile();
     } catch (err) {
-        authCard(html`<h1>Sin conexión</h1><p class="muted">${friendlyError(err)}</p><button class="btn" id="retry">Reintentar</button>`);
+        authCard(html`<h1>No se ha podido iniciar el panel</h1><p class="muted">${friendlyError(err)}</p><button class="btn" id="retry">Reintentar</button>`);
         $('#retry').addEventListener('click', boot);
         return;
     }

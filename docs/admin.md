@@ -39,6 +39,10 @@ Desde "¿Has olvidado la contraseña?" en el login. El enlace del correo hay que
 
 El servidor de correo incluido en el plan gratuito de Supabase envía muy pocos correos por hora, pero para dos usuarios basta. Para más, se puede configurar un SMTP propio en Authentication → SMTP.
 
+## Si el panel no se conecta
+
+Si la página de acceso carga pero falla Supabase, comprueba el estado del proyecto existente en [Supabase Dashboard](https://supabase.com/dashboard). En el plan gratuito puede pausarse por inactividad. Si aparece «Project is paused», pulsa **Resume project** y espera a que termine la restauración. No crees una nueva base de datos ni cambies `admin/config.js` para solucionar una pausa: la restauración recupera los datos y la configuración originales. No se necesita contratar Pro para reactivar el proyecto. El panel mantiene los campos del formulario y permite reintentar cuando se restablezca el servicio.
+
 ## Copias de seguridad
 
 - **Desde el panel:** en Estadísticas → *Descargar copia de seguridad (JSON)* descargas todas las tablas y el historial. Hazlo periódicamente (p. ej. una vez al mes) y guárdalo en un sitio privado.
@@ -65,7 +69,9 @@ El servidor de correo incluido en el plan gratuito de Supabase envía muy pocos 
 
 ```bash
 npm install
-npm test                      # cálculos: repartos, redondeo, previsiones (sin servidor)
+npm test                      # cálculos y recuperación de errores de autenticación
+npx playwright install chromium
+npm run test:auth             # acceso y reconexión con servidor simulado, sin Supabase real
 
 # Supabase local desechable (Docker) + pasarela + web en :8080
 tests/stack/start.sh

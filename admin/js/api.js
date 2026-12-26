@@ -27,7 +27,9 @@ export function friendlyError(err) {
         case 'PGRST301': case 'PGRST303': return 'La sesión ha caducado. Vuelve a iniciar sesión.';
         default: break;
     }
-    if (/Failed to fetch|NetworkError|Load failed/i.test(msg)) return 'No se ha podido conectar con el servidor. La operación no se ha guardado.';
+    if (err.name === 'AuthRetryableFetchError' || err.status >= 500 || err.status === 0 || /Failed to fetch|NetworkError|Load failed|fetch failed|upstream connect error/i.test(msg)) {
+        return 'El servicio de base de datos no está disponible. Si continúa, comprueba si el proyecto de Supabase está pausado. Vuelve a intentarlo cuando se restablezca la conexión.';
+    }
     if (/Invalid login credentials/i.test(msg)) return 'Correo o contraseña incorrectos.';
     if (/Email not confirmed/i.test(msg)) return 'El correo de esta cuenta no está confirmado.';
     if (/rate limit|too many/i.test(msg)) return 'Demasiados intentos. Espera unos minutos y vuelve a probar.';
@@ -47,7 +49,9 @@ function requireOnline() {
 
 // ---------- Sesión ----------
 export async function currentProfile() {
-    const { data: { session } } = await sb.auth.getSession();
+    const { data: authData, error: sessionError } = await sb.auth.getSession();
+    if (sessionError) throw sessionError;
+    const session = authData?.session;
     if (!session) return null;
     const { data, error } = await sb.from('profiles').select('*').eq('id', session.user.id).maybeSingle();
     if (error) throw error;

@@ -9,7 +9,8 @@
     "test:db": "node --test --test-concurrency=1 \"tests/integration/*.test.js\"",
     "db:start": "supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime,storage-api,postgres-meta,supavisor",
     "db:stop": "supabase stop",
-    "db:reset": "supabase db reset"
+    "db:reset": "supabase db reset",
+    "test:auth": "node --test tests/browser/auth-recovery.test.js"
   },
   "devDependencies": {
     "@supabase/supabase-js": "2.117.3",
